@@ -26,6 +26,7 @@ import { hangingPomegranates } from './yalda.js';
 import { createStreet, skyTexture } from './street.js';
 import { createShoppers } from './shoppers.js';
 import { warmUp } from './warmup.js';
+import { shareShaders } from '../shared/three/programs.js';
 import { createSite } from './site.js';
 import { productsFor } from '../shared/products.js';
 import { productSVG } from '../shared/illustrations.js';
@@ -906,14 +907,17 @@ async function start() {
     camera.lookAt(rig.look);
     camera.updateMatrixWorld();
     hall.stock.updateLOD(camera.position);
+    shareShaders(scene);
     // compile for the render targets the scene is really drawn into: a shader for the screen is another program
     // (tone mapping is built in), and compiling the wrong one only means compiling everything twice
     performance.mark('ab:built');
     const targets = post ? [post.target] : [null, reflection.target];
     const prev = renderer.getRenderTarget();
+    // the post-effect shaders start compiling now too, side by side with the scene's
+    const postWaits = post ? post.prepare() : [];
     if (parallelCompile) {
       // the browser compiles in the background: wait for all of it, a fraction of a second
-      const waits = targets.map((t) => (renderer.setRenderTarget(t), renderer.compileAsync(scene, camera)));
+      const waits = targets.map((t) => (renderer.setRenderTarget(t), renderer.compileAsync(scene, camera))).concat(postWaits);
       renderer.setRenderTarget(prev);
       await atMost(Promise.all(waits), 4000);
     } else {

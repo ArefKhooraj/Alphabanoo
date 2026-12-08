@@ -508,56 +508,108 @@ function geometry(shape, level) {
 }
 
 // ---------- materials ----------
-function bodyMaterial(atlasTex, glass) {
-  const m = glass
-    ? new THREE.MeshStandardMaterial({ roughness: 0.05, metalness: 0, envMapIntensity: 1.6, transparent: true, opacity: 0.16, depthWrite: false, premultipliedAlpha: true })
-    : new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0, envMapIntensity: 1 });
+// The opaque parts (labelled body, cap, the far boxes, the core inside glass) share ONE shader program: each was its
+// own program before, and every program costs a compile at the start (~0.2 s on a modest GPU). The part is a uniform
+// (uKind), so the branches cost nothing; attributes a part's geometry does not have are simply never read.
+const KIND = { body: 0, cap: 1, far: 2, core: 3 };
+function stockMaterial(kind, atlasTex, params) {
+  const m = new THREE.MeshStandardMaterial(params);
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uKind = { value: KIND[kind] };
+    sh.uniforms.uLabels = { value: atlasTex };
+    sh.vertexShader = sh.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+attribute vec4 aLabel;
+attribute vec2 luv;
+attribute float aFinish;
+attribute float aMetal;
+attribute vec4 aCap;
+varying vec4 vRect;
+varying vec2 vLuv;
+varying float vFinish;
+varying float vMetal;
+varying vec4 vCap;
+varying float vY;`,
+      )
+      .replace('#include <uv_vertex>', `#include <uv_vertex>
+vRect = aLabel; vLuv = luv; vFinish = aFinish; vMetal = aMetal; vCap = aCap; vY = position.y + 0.5;`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+uniform int uKind;
+uniform sampler2D uLabels;
+varying vec4 vRect;
+varying vec2 vLuv;
+varying float vFinish;
+varying float vMetal;
+varying vec4 vCap;
+varying float vY;`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        float labA = 0.0;
+        if (uKind == 0) {
+          float inL = step(0.0, vLuv.x) * step(vLuv.x, 1.0) * step(0.0, vLuv.y) * step(vLuv.y, 1.0);
+          vec4 lab = texture2D(uLabels, vRect.xy + clamp(vLuv, 0.0, 1.0) * vRect.zw) * inL;
+          diffuseColor.rgb = mix(diffuseColor.rgb, lab.rgb, lab.a);
+          labA = lab.a;
+        } else if (uKind == 2) {
+          diffuseColor.rgb = mix(diffuseColor.rgb, vCap.rgb, step(vCap.w, vY));
+        }`,
+      )
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+if (uKind == 0) roughnessFactor = mix(vFinish, 0.42, labA);`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+if (uKind == 1) { metalnessFactor = vMetal; roughnessFactor = mix(0.34, 0.16, vMetal); }`);
+  };
+  m.customProgramCacheKey = () => 'stock';
+  return m;
+}
+
+// clear glass bodies: see-through, so a program of their own (transparent) anyway
+function glassMaterial(atlasTex) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.05, metalness: 0, envMapIntensity: 1.6, transparent: true, opacity: 0.16, depthWrite: false, premultipliedAlpha: true });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uLabels = { value: atlasTex };
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aLabel;\nattribute vec2 luv;\nattribute float aFinish;\nvarying vec4 vRect;\nvarying vec2 vLuv;\nvarying float vFinish;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvRect = aLabel; vLuv = luv; vFinish = aFinish;');
-    let fs = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uLabels;\nvarying vec4 vRect;\nvarying vec2 vLuv;\nvarying float vFinish;')
+      .replace('#include <common>', `#include <common>
+attribute vec4 aLabel;
+attribute vec2 luv;
+varying vec4 vRect;
+varying vec2 vLuv;`)
+      .replace('#include <uv_vertex>', `#include <uv_vertex>
+vRect = aLabel; vLuv = luv;`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+uniform sampler2D uLabels;
+varying vec4 vRect;
+varying vec2 vLuv;`)
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
         float inL = step(0.0, vLuv.x) * step(vLuv.x, 1.0) * step(0.0, vLuv.y) * step(vLuv.y, 1.0);
         vec4 lab = texture2D(uLabels, vRect.xy + clamp(vLuv, 0.0, 1.0) * vRect.zw) * inL;
         diffuseColor.rgb = mix(diffuseColor.rgb, lab.rgb, lab.a);
-        ${glass ? 'diffuseColor.a = max(diffuseColor.a, lab.a);' : ''}`,
+        diffuseColor.a = max(diffuseColor.a, lab.a);`,
       )
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = mix(${glass ? '0.05' : 'vFinish'}, 0.42, lab.a);`);
-    if (glass) {
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+roughnessFactor = mix(0.05, 0.42, lab.a);`)
       // clear glass: the body fades, its reflections do not; edges catch more light (Fresnel)
-      fs = fs
-        .replace(
-          '#include <opaque_fragment>',
-          `float fres = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.0);
-          float a = clamp(max(diffuseColor.a, fres * 0.9), 0.0, 1.0);
-          // thick glass at the edges bends the light away: a cooler, darker rim (unless printed on)
-          vec3 body = totalDiffuse * mix(0.92, 0.3, fres * (1.0 - lab.a));
-          gl_FragColor = vec4(body * a + totalSpecular, a);`,
-        )
-        .replace('#include <premultiplied_alpha_fragment>', '');
-    }
-    sh.fragmentShader = fs;
+      .replace(
+        '#include <opaque_fragment>',
+        `float fres = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.0);
+        float a = clamp(max(diffuseColor.a, fres * 0.9), 0.0, 1.0);
+        // thick glass at the edges bends the light away: a cooler, darker rim (unless printed on)
+        vec3 body = totalDiffuse * mix(0.92, 0.3, fres * (1.0 - lab.a));
+        gl_FragColor = vec4(body * a + totalSpecular, a);`,
+      )
+      .replace('#include <premultiplied_alpha_fragment>', '');
   };
-  m.customProgramCacheKey = () => `stock-body-${glass}`;
-  return m;
-}
-
-function capMaterial() {
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.5, envMapIntensity: 1.2 });
-  m.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aMetal;\nvarying float vMetal;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvMetal = aMetal;');
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vMetal;')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vMetal;\nroughnessFactor = mix(0.34, 0.16, vMetal);');
-  };
-  m.customProgramCacheKey = () => 'stock-cap';
+  m.customProgramCacheKey = () => 'stock-glass';
   return m;
 }
 
@@ -615,19 +667,7 @@ function farGeometry() {
   return (farGeo = g);
 }
 
-function farMaterial() {
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.32, metalness: 0, envMapIntensity: 1 });
-  m.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aCap;\nvarying vec4 vCap;\nvarying float vY;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvCap = aCap; vY = position.y + 0.5;');
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vCap;\nvarying float vY;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vCap.rgb, step(vCap.w, vY));');
-  };
-  m.customProgramCacheKey = () => 'stock-far';
-  return m;
-}
+const farMaterial = (tex) => stockMaterial('far', tex, { roughness: 0.32, metalness: 0, envMapIntensity: 1 });
 
 // size and centre of each form (for its box), and where its cap starts (0..1 up the box; 1 = no cap)
 const FAR_FIT = {};
@@ -671,7 +711,12 @@ export function createStock({ detail = 'lod', tier, layer = 0, level = 'hero' } 
   const zones = new Map(); // zone → { byShape: { shape → [index] }, centre, radius, level, meshes: { level → { group, parts } } }
   let pinned = null;
   const { tex, rect } = getAtlas();
-  const mats = { body: bodyMaterial(tex, false), glass: bodyMaterial(tex, true), cap: capMaterial(), core: new THREE.MeshStandardMaterial({ roughness: 0.2, metalness: 0, envMapIntensity: 1.1 }) };
+  const mats = {
+    body: stockMaterial('body', tex, { roughness: 0.3, metalness: 0, envMapIntensity: 1 }),
+    glass: glassMaterial(tex),
+    cap: stockMaterial('cap', tex, { roughness: 0.3, metalness: 0.5, envMapIntensity: 1.2 }),
+    core: stockMaterial('core', tex, { roughness: 0.2, metalness: 0, envMapIntensity: 1.1 }),
+  };
   const shadowMat = new THREE.MeshBasicMaterial({ color: '#000000', map: shadowTexture(), transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
   const group = new THREE.Group();
   const col = new THREE.Color();
@@ -732,7 +777,7 @@ export function createStock({ detail = 'lod', tier, layer = 0, level = 'hero' } 
     const items = [];
     for (const l of Object.values(lists)) for (const p of l) if (!p.back) items.push(p);
     const caps = new Float32Array(items.length * 4);
-    far = new THREE.InstancedMesh(farGeometry().clone(), farMaterial(), items.length);
+    far = new THREE.InstancedMesh(farGeometry().clone(), farMaterial(tex), items.length);
     items.forEach((p, i) => {
       p.fi = i;
       const def = SHAPES[p.shape];

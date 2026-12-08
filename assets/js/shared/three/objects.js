@@ -5,55 +5,28 @@ import * as THREE from 'three';
 const V2 = (r, y) => new THREE.Vector2(r, y);
 const lathe = (pts, seg = 48) => new THREE.LatheGeometry(pts.map(([r, y]) => V2(r, y)), seg);
 
-// ---------- materials (cached by key so identical looks share one program and one instance) ----------
+// ---------- materials (cached by key so identical looks share one instance) ----------
+// All plain MeshStandardMaterial: the physical material's extras (clearcoat, iridescence, sheen, transmission) each
+// cost a heavier shader program, ~0.5 s apiece to compile on a modest GPU, for objects only a few centimetres tall on
+// screen. Low roughness and a stronger environment reflection give the same lacquered look. Faceted shapes get faceted
+// geometry (see mesh) rather than flatShading, which would be another program.
 const cache = new Map();
-const once = (key, make) => cache.get(key) || cache.set(key, unify(make())).get(key);
-
-// One shader for every physical look. Each feature that is switched on (clearcoat, iridescence, sheen) makes another
-// shader program, and compiling programs is the slowest part of the start on browsers that cannot compile in the
-// background (Firefox). So every physical material switches all of them on, at an invisible strength where its look
-// does not use one: they all share one program. Faceted shapes get faceted geometry (see mesh) instead of flatShading.
-function unify(m) {
-  if (!m.isMeshPhysicalMaterial) return m;
-  if (!(m.clearcoat > 0)) m.clearcoat = 0.001;
-  if (!(m.iridescence > 0)) m.iridescence = 0.001;
-  if (!(m.sheen > 0)) {
-    m.sheen = 0.001;
-    m.sheenColor.set(0x000000);
-  }
-  if (m.flatShading) {
-    m.flatShading = false;
-    m.userData.facets = true;
-  }
+const once = (key, make) => cache.get(key) || cache.set(key, make()).get(key);
+const std = (o, facets = false) => {
+  const m = new THREE.MeshStandardMaterial(o);
+  m.userData.facets = facets;
   return m;
-}
+};
 
-const glass = (tint = '#ffe4f3', { rough = 0.05, thick = 0.4, flat = false } = {}) =>
-  once(`glass${tint}${rough}${thick}${flat}`, () =>
-    new THREE.MeshPhysicalMaterial({
-      color: tint,
-      metalness: 0,
-      roughness: rough,
-      transmission: 1,
-      thickness: thick,
-      ior: 1.45,
-      attenuationColor: new THREE.Color(tint),
-      attenuationDistance: 1.4,
-      iridescence: 0.35,
-      iridescenceIOR: 1.3,
-      iridescenceThicknessRange: [200, 600],
-      clearcoat: 1,
-      clearcoatRoughness: 0.04,
-      envMapIntensity: 1.35,
-      flatShading: flat,
-    }),
+// see-through glass (no refraction: that needs another render pass of the whole store)
+const glass = (tint = '#ffe4f3', { rough = 0.05, flat = false } = {}) =>
+  once(`glass${tint}${rough}${flat}`, () =>
+    std({ color: tint, metalness: 0, roughness: rough, envMapIntensity: 1.6, transparent: true, opacity: 0.5, depthWrite: false }, flat),
   );
-const liquid = (c) => once(`liq${c}`, () => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.28, clearcoat: 0.6 }));
-const gloss = (c) => once(`gloss${c}`, () => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.08 }));
-const pearl = (c) =>
-  once(`pearl${c}`, () =>
-    new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.32, clearcoat: 1, iridescence: 0.9, iridescenceIOR: 1.5, sheen: 1, sheenColor: new THREE.Color('#ffffff') }),
-  );
+const liquid = (c) => once(`liq${c}`, () => std({ color: c, roughness: 0.2, envMapIntensity: 1.2 }));
+const gloss = (c) => once(`gloss${c}`, () => std({ color: c, roughness: 0.1, envMapIntensity: 1.4 }));
+// pearl: a faint metallic lustre in its own colour
+const pearl = (c) => once(`pearl${c}`, () => std({ color: c, roughness: 0.24, metalness: 0.18, envMapIntensity: 1.5 }));
 const GOLD = () => once('gold', () => new THREE.MeshStandardMaterial({ color: '#f3c2a6', metalness: 1, roughness: 0.24, envMapIntensity: 1.2 }));
 const MIRROR = () => once('mirror', () => new THREE.MeshStandardMaterial({ color: '#fff1f8', metalness: 1, roughness: 0.03 }));
 const SILVER = () => once('silver', () => new THREE.MeshStandardMaterial({ color: '#e5e7eb', metalness: 1, roughness: 0.18 }));
@@ -80,7 +53,7 @@ const builders = {
     hinge.position.set(0, 0.07, -0.42);
     const lid = new THREE.Group();
     lid.position.set(0, 0, 0.42);
-    lid.add(mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 64), glass('#f5d0fe', { thick: 0.2 }), 0, 0.03, 0));
+    lid.add(mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 64), glass('#f5d0fe'), 0, 0.03, 0));
     lid.add(mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.006, 48), MIRROR(), 0, -0.003, 0));
     lid.add(mesh(new THREE.TorusGeometry(0.42, 0.014, 12, 64), GOLD(), 0, 0.03, 0).rotateX(Math.PI / 2));
     hinge.add(lid);
@@ -113,7 +86,7 @@ const builders = {
       if (y > 0.16) p.setY(i, y - (p.getX(i) + 0.1) * 0.85);
     }
     bullet.computeVertexNormals();
-    g.add(mesh(bullet, once('bullet', () => new THREE.MeshPhysicalMaterial({ color: '#e11d74', roughness: 0.38, clearcoat: 0.35, clearcoatRoughness: 0.3, sheen: 0.6, sheenColor: new THREE.Color('#ff9ccc') })), 0, 0.31, 0));
+    g.add(mesh(bullet, once('bullet', () => std({ color: '#e11d74', roughness: 0.3, envMapIntensity: 1.2 })), 0, 0.31, 0));
     g.rotation.set(0.15, 0.6, -0.12);
     return g;
   },
@@ -121,7 +94,7 @@ const builders = {
   polish() {
     const g = new THREE.Group();
     const body = [[0, -0.26], [0.22, -0.26], [0.26, -0.21], [0.26, 0.05], [0.19, 0.14], [0.08, 0.17], [0, 0.17]];
-    g.add(mesh(lathe(body, 8), glass('#fce7f3', { flat: true, thick: 0.6 })));
+    g.add(mesh(lathe(body, 8), glass('#fce7f3', { flat: true })));
     const inner = body.map(([r, y]) => [r * 0.84, y * 0.86 - 0.02]);
     g.add(mesh(lathe(inner, 8), liquid('#db2777')));
     g.add(mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 32), GOLD(), 0, 0.2, 0));
@@ -135,7 +108,7 @@ const builders = {
     const body = [[0, -0.3], [0.2, -0.3], [0.245, -0.26], [0.25, 0.0], [0.22, 0.12], [0.12, 0.2], [0.075, 0.22], [0.075, 0.26], [0, 0.26]];
     g.add(mesh(lathe(body), glass('#ffd6e7')));
     g.add(mesh(lathe([[0, -0.27], [0.2, -0.27], [0.215, -0.24], [0.22, 0.02], [0, 0.02]]), liquid('#fb7185')));
-    g.add(mesh(new THREE.CylinderGeometry(0.02, 0.012, 0.5, 16), glass('#ffffff', { thick: 0.05 }), 0, -0.02, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.02, 0.012, 0.5, 16), glass('#ffffff'), 0, -0.02, 0));
     g.add(mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.11, 32), GOLD(), 0, 0.3, 0));
     const bulb = mesh(new THREE.SphereGeometry(0.095, 32, 24), gloss('#c084fc'), 0, 0.44, 0);
     bulb.scale.set(1, 1.45, 1);
@@ -173,11 +146,11 @@ const builders = {
 
   perfume() {
     const g = new THREE.Group();
-    g.add(mesh(new THREE.CylinderGeometry(0.3, 0.35, 0.44, 6), glass('#fbcfe8', { flat: true, thick: 0.9 }), 0, -0.14, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.3, 0.35, 0.44, 6), glass('#fbcfe8', { flat: true }), 0, -0.14, 0));
     g.add(mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.3, 6), liquid('#f472b6'), 0, -0.17, 0));
     g.add(mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.08, 24), GOLD(), 0, 0.12, 0));
     g.add(mesh(new THREE.TorusGeometry(0.075, 0.018, 10, 32), GOLD(), 0, 0.165, 0).rotateX(Math.PI / 2));
-    const capMat = once('perfumeCap', () => new THREE.MeshPhysicalMaterial({ color: '#c4b5fd', roughness: 0.08, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.7, flatShading: true }));
+    const capMat = once('perfumeCap', () => std({ color: '#c4b5fd', roughness: 0.06, metalness: 0.3, envMapIntensity: 1.7 }, true));
     const cap = mesh(new THREE.IcosahedronGeometry(0.17, 0), capMat, 0, 0.31, 0);
     cap.scale.set(1, 1.15, 1);
     g.add(cap);

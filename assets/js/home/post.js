@@ -134,6 +134,21 @@ export function createPost(renderer) {
   return {
     uniforms: finalMat.uniforms,
     target: sceneRT,
+    /** Starts compiling the post shaders alongside the scene's, instead of one by one on the first frame. */
+    prepare() {
+      const prev = renderer.getRenderTarget();
+      const waits = [
+        [downMat, down[0]],
+        [upMat, up[0]],
+        [finalMat, null],
+      ].map(([mat, target]) => {
+        quad.material = mat;
+        renderer.setRenderTarget(target);
+        return renderer.compileAsync(qs, cam);
+      });
+      renderer.setRenderTarget(prev);
+      return waits;
+    },
     setSize(w, h, pr) {
       const W = Math.round(w * pr);
       const H = Math.round(h * pr);

@@ -8,25 +8,6 @@ import { buildObject } from '../shared/three/objects.js';
 import { tileTexture } from './textures.js';
 import { DIM } from './hall.js';
 
-// transmission needs an extra render pass of the whole store: the little icons use plain see-through glass instead
-const cheap = new Map();
-function cheapen(obj) {
-  obj.traverse((o) => {
-    if (!o.material || !(o.material.transmission > 0)) return;
-    const src = o.material;
-    if (!cheap.has(src.uuid)) {
-      const m = src.clone();
-      m.transmission = 0;
-      m.transparent = true;
-      m.opacity = 0.5;
-      m.depthWrite = false;
-      cheap.set(src.uuid, m);
-    }
-    o.material = cheap.get(src.uuid);
-  });
-  return obj;
-}
-
 export function createDirectory({ catalog, aisleX, layer, onPick, onHover }) {
   const group = new THREE.Group();
   const zT = DIM.zT;
@@ -64,7 +45,7 @@ export function createDirectory({ catalog, aisleX, layer, onPick, onHover }) {
     b.grp.categories.forEach((cat, i) => {
       const mat = new THREE.MeshBasicMaterial({ map: texWide, transparent: true, depthWrite: false, toneMapped: false });
       const mesh = new THREE.Mesh(unitPlane, mat);
-      const icon = cheapen(buildObject(cat.shape, 0.5));
+      const icon = buildObject(cat.shape, 0.5);
       icon.traverse((o) => (o.userData.noShadow = true));
       const pivot = new THREE.Group();
       pivot.add(icon);
