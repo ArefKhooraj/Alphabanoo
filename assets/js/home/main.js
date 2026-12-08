@@ -61,6 +61,28 @@ const cartCount = document.querySelector('.cart-count');
   cartCount.textContent = n ? fa(n) : '';
 }
 
+// ---------- cart ----------
+const toastEl = document.querySelector('.toast');
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => toastEl.classList.remove('show'), 2400);
+}
+function addToCart(p) {
+  const n = store.get('ab-cart', 0) + 1;
+  store.set('ab-cart', n);
+  cartCount.textContent = fa(n);
+  cartEl.classList.remove('bump');
+  void cartEl.offsetWidth;
+  cartEl.classList.add('bump');
+  toast(`«${p.name}» به سبد اضافه شد`);
+}
+
+// ---------- the site below the store: offers, best sellers, brands, footer ----------
+// filled first, before the 3D store is built: it is plain HTML and needs none of it
+createSite({ data, onAdd: addToCart });
+
 // ---------- renderer ----------
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 // neutral tone mapping keeps whites white and the pinks true, as a bright store photographs
@@ -175,24 +197,6 @@ const bayView = createBayView({
   onBack: () => leaveBay(),
   onChoose: (bay, subId, ri, x, y) => choose(bay, subId, ri, x, y),
 });
-
-// ---------- cart ----------
-const toastEl = document.querySelector('.toast');
-function toast(msg) {
-  toastEl.textContent = msg;
-  toastEl.classList.add('show');
-  clearTimeout(toast.t);
-  toast.t = setTimeout(() => toastEl.classList.remove('show'), 2400);
-}
-function addToCart(p) {
-  const n = store.get('ab-cart', 0) + 1;
-  store.set('ab-cart', n);
-  cartCount.textContent = fa(n);
-  cartEl.classList.remove('bump');
-  void cartEl.offsetWidth;
-  cartEl.classList.add('bump');
-  toast(`«${p.name}» به سبد اضافه شد`);
-}
 
 // ---------- quick view ----------
 let qvReturn = 'bay';
@@ -742,8 +746,6 @@ addEventListener('click', (e) => {
   if (!menu.hidden && !e.target.closest('.cat-menu, .cat-menu-btn')) setMenu(false);
 });
 
-// ---------- the site below the store: offers, best sellers, brands, footer ----------
-createSite({ data, onAdd: addToCart });
 // from the street the page below is not there yet: walk in first, then scroll down
 const scrollToSection = (el) => {
   const down = () => el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
@@ -947,6 +949,11 @@ async function start() {
   setMode('street');
   streetPose();
   wipeReveal(0.15);
+  // the visitor knocked on the poster's door while the store was getting ready (see the end of index.html)
+  if (window.__abEnter) {
+    document.documentElement.classList.remove('is-waiting');
+    setTimeout(() => enter(), 400);
+  }
 }
 
 start();

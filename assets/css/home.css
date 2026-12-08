@@ -20,6 +20,58 @@ body:not(.is-entered) {
   touch-action: pan-y;
 }
 
+/* ---------- poster: the store's picture until the live 3D one is ready ---------- */
+.has-poster .stage {
+  height: 100svh; /* what innerHeight (used by layout()) will be: no jump when the script takes over */
+  background: #1a0d1e;
+}
+
+.start-inside .stage {
+  background: #f3e9e5;
+}
+
+.poster {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  transition: opacity 0.6s var(--ease-out), visibility 0.6s;
+}
+
+.is-ready .poster {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* with a poster nothing waits behind the loader: it only comes up to say something went wrong */
+.has-poster .loader:not(.is-error) {
+  display: none;
+}
+
+/* the welcome is there at once, over the poster; a visitor starting inside never sees the street */
+.start-street .street-ui > * {
+  opacity: 1;
+  transform: none;
+}
+
+.start-inside .street-ui {
+  visibility: hidden;
+}
+
+/* knocked before the store was ready: the light on the hint hurries */
+.is-waiting .enter-dot {
+  animation-duration: 0.6s;
+}
+
+/* the curtain of a page transition opening onto the poster (index.html), without gsap */
+.wipe.is-opening .wipe-l,
+.wipe.is-opening .wipe-r {
+  transition: transform 1.1s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
 /* ---------- loader ---------- */
 .loader {
   position: fixed;
@@ -74,7 +126,7 @@ body:not(.is-entered) {
 }
 
 /* ---------- header: see-through over the night street, frosted white once inside ---------- */
-[data-mode='loading'] .site-header,
+html:not(.start-inside) [data-mode='loading'] .site-header,
 [data-mode='street'] .site-header,
 [data-mode='enter'] .site-header {
   background: transparent;
@@ -82,6 +134,8 @@ body:not(.is-entered) {
   box-shadow: none;
 }
 
+html:not(.start-inside) [data-mode='loading'] .site-nav a,
+html:not(.start-inside) [data-mode='loading'] .icon-btn,
 [data-mode='street'] .site-nav a,
 [data-mode='street'] .icon-btn,
 [data-mode='enter'] .site-nav a,
@@ -94,7 +148,7 @@ body:not(.is-entered) {
   transition: color 0.6s;
 }
 
-[data-mode='loading'] .brand-home span,
+html:not(.start-inside) [data-mode='loading'] .brand-home span,
 [data-mode='street'] .brand-home span,
 [data-mode='enter'] .brand-home span {
   color: #ffe6f2;
@@ -105,8 +159,9 @@ body:not(.is-entered) {
   transition: opacity 0.8s var(--ease-out);
 }
 
-[data-mode='loading'] .site-nav,
-[data-mode='loading'] .site-actions {
+/* without a poster the header waits with the store; with one, it is there at once */
+html:not(.has-poster) [data-mode='loading'] .site-nav,
+html:not(.has-poster) [data-mode='loading'] .site-actions {
   opacity: 0;
   pointer-events: none;
 }

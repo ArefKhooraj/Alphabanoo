@@ -28,6 +28,29 @@
       if (location.protocol === 'file:') show('');
     })();
   </script>
+  <script>
+    // The poster: a picture of the store as it first appears, shown the moment the page opens; the live 3D store
+    // fades in over it once it is ready (a few seconds on a slow connection or GPU). One per screen shape, made by
+    // npm run posters: the night street, or the hall for a visitor who comes back to the home page in the same visit.
+    // Requested first, before the font and the scripts, so on a slow connection it is the first thing to arrive.
+    (function () {
+      var inside = location.hash === '#store';
+      try { inside = inside || sessionStorage.getItem('ab-inside') === '1'; } catch (e) {}
+      // the nearest of the shapes posters.mjs makes (width ÷ height × 100)
+      var a = innerWidth / Math.max(1, innerHeight);
+      var shape = [200, 178, 160, 145, 130, 115, 100, 85, 72, 60, 52, 46].reduce(function (best, s) {
+        return Math.abs(Math.log(s / 100 / a)) < Math.abs(Math.log(best / 100 / a)) ? s : best;
+      });
+      var src = (window.__abPoster = 'assets/img/poster/' + (inside ? 'hall' : 'street') + '-' + shape + '.webp');
+      var l = document.createElement('link');
+      l.rel = 'preload';
+      l.as = 'image';
+      l.href = src;
+      l.setAttribute('fetchpriority', 'high');
+      document.head.appendChild(l);
+      document.documentElement.classList.add('has-poster', inside ? 'start-inside' : 'start-street');
+    })();
+  </script>
   <link rel="preload" href="assets/fonts/vazirmatn/Vazirmatn-Variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/fonts/vazirmatn.css">
   <link rel="stylesheet" href="assets/css/base.css">
@@ -107,6 +130,8 @@
   <!-- the store: one screen at the top of the page, which scrolls away like any other section -->
   <div class="stage">
     <canvas id="scene" aria-hidden="true"></canvas>
+    <!-- the store's picture until the live 3D store is ready (chosen and preloaded in <head>) -->
+    <script>document.currentScript.insertAdjacentHTML('beforebegin', '<img class="poster" src="' + window.__abPoster + '" alt="" aria-hidden="true" fetchpriority="high">');</script>
 
     <!-- outside the shop: the night street; the door opens only when the visitor asks -->
     <section class="street-ui" aria-labelledby="street-title">
@@ -387,6 +412,45 @@
     <p>فروشگاه در حال آماده شدن است…</p>
   </div>
   <div class="wipe" data-style="curtain" aria-hidden="true"><span class="wipe-l"></span><span class="wipe-r"></span><span class="wipe-brand">Alphabano</span></div>
+  <script>
+    // While the 3D store is getting ready, the poster stands in for it (see .poster in the stage).
+    (function () {
+      var html = document.documentElement;
+      if (!html.classList.contains('has-poster')) return;
+      var ready = function () { return document.body.classList.contains('is-ready'); };
+
+      // arrived through a page transition: open the curtain on the poster now, not on the 3D store later
+      if (html.classList.contains('wipe-in')) {
+        var w = document.querySelector('.wipe');
+        var img = document.querySelector('img.poster');
+        var open = function () {
+          if (!html.classList.contains('wipe-in')) return;
+          try { sessionStorage.removeItem('ab-wipe'); } catch (e) {}
+          w.classList.add('is-active', 'is-opening');
+          void w.offsetWidth; // the closed curtain is the starting point of the transition
+          html.classList.remove('wipe-in');
+          setTimeout(function () { w.classList.remove('is-active', 'is-opening'); }, 1300);
+        };
+        (img && img.decode ? img.decode() : Promise.resolve()).then(open, open);
+        setTimeout(open, 900);
+      }
+
+      // a click on the door (or the hint under it) before the store is ready is not lost: the door opens once it is
+      document.addEventListener('click', function early(e) {
+        if (ready()) return document.removeEventListener('click', early, true);
+        if (!html.classList.contains('start-street')) return;
+        var stage = document.querySelector('.stage');
+        if (!stage.contains(e.target)) return;
+        var r = stage.getBoundingClientRect();
+        var x = (e.clientX - r.left) / r.width;
+        var y = (e.clientY - r.top) / r.height;
+        if ((e.target.closest && e.target.closest('.enter-btn')) || (x > 0.3 && x < 0.7 && y > 0.3 && y < 0.85)) {
+          window.__abEnter = true;
+          html.classList.add('is-waiting');
+        }
+      }, true);
+    })();
+  </script>
 
   <!-- In the MVC view this block is the serialized model, e.g. Razor: @Html.Raw(Json.Serialize(Model.Catalog)) -->
   <script type="application/json" id="store-data">{"brand":{"name":"Alphabano","tagline":"آتلیه‌ی زیبایی"},"groups":[{"id":"makeup","name":"آرایشی","en":"MAKEUP","tagline":"رنگ، درخشش، امضای تو","categories":[{"id":"face","name":"آرایش صورت","shape":"compact","price":[180000,1450000],"desc":"پوستی یکدست و درخشان، از کرم‌پودر تا هایلایتر.","subs":[{"id":"foundation","name":"کرم‌پودر","shape2d":"pump"},{"id":"concealer","name":"کانسیلر","shape2d":"tube"},{"id":"powder","name":"پنکیک و پودر","shape2d":"compact"},{"id":"blush","name":"رژگونه","shape2d":"compact"},{"id":"highlighter","name":"هایلایتر","shape2d":"compact"},{"id":"primer","name":"پرایمر","shape2d":"dropper"}]},{"id":"eyes","name":"آرایش چشم و ابرو","shape":"mascara","price":[120000,1100000],"desc":"نگاهی عمیق‌تر با ریمل، خط چشم و پالت سایه.","subs":[{"id":"mascara","name":"ریمل","shape2d":"mascara"},{"id":"eyeliner","name":"خط چشم","shape2d":"mascara"},{"id":"eyeshadow","name":"سایه چشم","shape2d":"compact"},{"id":"brow-pencil","name":"مداد ابرو","shape2d":"mascara"},{"id":"brow-gel","name":"ژل ابرو","shape2d":"mascara"},{"id":"lashes","name":"مژه مصنوعی","shape2d":"jar"}]},{"id":"lips","name":"آرایش لب","shape":"lipstick","price":[140000,980000],"desc":"از رژ مات مخملی تا برق لب شیشه‌ای.","subs":[{"id":"lipstick","name":"رژ لب جامد","shape2d":"lipstick"},{"id":"liquid-lipstick","name":"رژ لب مایع","shape2d":"mascara"},{"id":"gloss","name":"برق لب","shape2d":"mascara"},{"id":"lip-liner","name":"خط لب","shape2d":"mascara"},{"id":"lip-balm","name":"بالم لب","shape2d":"lipstick"}]},{"id":"nails","name":"آرایش ناخن","shape":"polish","price":[65000,690000],"desc":"رنگ‌های فصل، لاک ژل و مراقبت از ناخن.","subs":[{"id":"nail-polish","name":"لاک ناخن","shape2d":"polish"},{"id":"gel-polish","name":"لاک ژل","shape2d":"polish"},{"id":"nail-care","name":"تقویت‌کننده ناخن","shape2d":"polish"},{"id":"remover","name":"لاک‌پاک‌کن","shape2d":"bottle"},{"id":"manicure","name":"ابزار مانیکور","shape2d":"razor"}]}]},{"id":"care","name":"مراقبتی","en":"CARE","tagline":"آرامش پوست و مو، هر روز","categories":[{"id":"skin","name":"مراقبت پوست","shape":"dropper","price":[190000,2400000],"desc":"روتین کامل پوست: پاک‌کننده، سرم، آبرسان.","subs":[{"id":"cleanser","name":"شوینده صورت","shape2d":"pump"},{"id":"toner","name":"تونر","shape2d":"bottle"},{"id":"serum","name":"سرم","shape2d":"dropper"},{"id":"moisturizer","name":"کرم مرطوب‌کننده","shape2d":"jar"},{"id":"mask","name":"ماسک صورت","shape2d":"jar"},{"id":"eye-cream","name":"کرم دور چشم","shape2d":"tube"}]},{"id":"hair","name":"مراقبت مو","shape":"shampoo","price":[150000,1650000],"desc":"موهایی نرم و براق، از شامپو تا روغن مو.","subs":[{"id":"shampoo","name":"شامپو","shape2d":"bottle"},{"id":"conditioner","name":"نرم‌کننده","shape2d":"bottle"},{"id":"hair-mask","name":"ماسک مو","shape2d":"jar"},{"id":"hair-oil","name":"روغن و سرم مو","shape2d":"dropper"},{"id":"hair-color","name":"رنگ مو","shape2d":"tube"}]},{"id":"sun","name":"ضدآفتاب","shape":"tube","price":[210000,1350000],"desc":"محافظت سبک و بی‌رنگ یا رنگی، برای هر نوع پوست.","subs":[{"id":"tinted-spf","name":"ضدآفتاب رنگی","shape2d":"tube"},{"id":"clear-spf","name":"ضدآفتاب بی‌رنگ","shape2d":"tube"},{"id":"spf-spray","name":"اسپری ضدآفتاب","shape2d":"bottle"},{"id":"kids-spf","name":"ضدآفتاب کودک","shape2d":"tube"},{"id":"after-sun","name":"بعد از آفتاب","shape2d":"pump"}]},{"id":"perfume","name":"عطر و ادکلن","shape":"perfume","price":[280000,6900000],"desc":"رایحه‌ای که پیش از تو می‌رسد.","subs":[{"id":"women-perfume","name":"عطر زنانه","shape2d":"perfume"},{"id":"men-perfume","name":"عطر مردانه","shape2d":"perfume"},{"id":"body-splash","name":"بادی اسپلش","shape2d":"bottle"},{"id":"pocket-perfume","name":"عطر جیبی","shape2d":"perfume"},{"id":"deodorant","name":"دئودورانت","shape2d":"bottle"}]}]},{"id":"hygiene","name":"بهداشتی","en":"HYGIENE","tagline":"پاکیزگی، با حس خوب","categories":[{"id":"body","name":"بهداشت بدن","shape":"pump","price":[85000,890000],"desc":"شامپو بدن، لوسیون و اسکراب برای حمامی دلنشین.","subs":[{"id":"body-wash","name":"شامپو بدن","shape2d":"pump"},{"id":"soap","name":"صابون","shape2d":"jar"},{"id":"body-lotion","name":"لوسیون بدن","shape2d":"pump"},{"id":"body-scrub","name":"اسکراب بدن","shape2d":"jar"},{"id":"hand-cream","name":"کرم دست و پا","shape2d":"tube"}]},{"id":"oral","name":"دهان و دندان","shape":"toothbrush","price":[45000,2900000],"desc":"لبخندی سفید و نفسی تازه.","subs":[{"id":"toothpaste","name":"خمیر دندان","shape2d":"tube"},{"id":"toothbrush","name":"مسواک","shape2d":"brush"},{"id":"mouthwash","name":"دهانشویه","shape2d":"bottle"},{"id":"floss","name":"نخ دندان","shape2d":"jar"},{"id":"whitening","name":"سفیدکننده دندان","shape2d":"tube"}]},{"id":"feminine","name":"بهداشت بانوان","shape":"lotus","price":[55000,420000],"desc":"محصولات مطمئن و لطیف برای روزهای خاص.","subs":[{"id":"pads","name":"نوار بهداشتی","shape2d":"pad"},{"id":"liners","name":"پد روزانه","shape2d":"pad"},{"id":"tampons","name":"تامپون","shape2d":"jar"},{"id":"intimate-wash","name":"شوینده بانوان","shape2d":"pump"}]},{"id":"shave","name":"اصلاح و موبر","shape":"razor","price":[60000,3800000],"desc":"پوستی صاف و لطیف، بدون دردسر.","subs":[{"id":"razor","name":"ژیلت","shape2d":"razor"},{"id":"hair-removal-cream","name":"کرم موبر","shape2d":"tube"},{"id":"wax","name":"وکس","shape2d":"jar"},{"id":"epilator","name":"موبر برقی","shape2d":"razor"},{"id":"aftershave","name":"افترشیو","shape2d":"bottle"}]}]}]}</script>
