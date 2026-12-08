@@ -105,7 +105,10 @@ scene.add(key, key.target);
 const atMost = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);
 
 // ---------- world ----------
+// timings of the start, for the browser's performance panel: ab:run → ab:fonts → ab:built → ab:compiled → ab:ready
+performance.mark('ab:run');
 await atMost(fontsReady(), 3000);
+performance.mark('ab:fonts');
 const hall = createHall({ scene, catalog: data, tier, season: SEASON });
 hall.lights.on = 1.5; // the shop is open: lit before anyone walks in
 hall.lights.dirty = true;
@@ -905,6 +908,7 @@ async function start() {
     hall.stock.updateLOD(camera.position);
     // compile for the render targets the scene is really drawn into: a shader for the screen is another program
     // (tone mapping is built in), and compiling the wrong one only means compiling everything twice
+    performance.mark('ab:built');
     const targets = post ? [post.target] : [null, reflection.target];
     const prev = renderer.getRenderTarget();
     if (parallelCompile) {
@@ -916,6 +920,7 @@ async function start() {
       // Firefox: started all at once, the GPU process compiles them side by side (see warmup.js)
       await atMost(warmUp({ renderer, scene, camera, targets }), 8000);
     }
+    performance.mark('ab:compiled');
     // one frame behind the loader: the shadow and post-effect shaders compile here, not on the first visible frame
     if (post) post.render(scene, camera, 0, !postOn);
     else renderer.render(scene, camera);
@@ -925,6 +930,7 @@ async function start() {
   wake(1500);
   renderer.setAnimationLoop(tick);
   body.classList.add('is-ready');
+  performance.mark('ab:ready');
 
   if (startInside) {
     hallPose();
