@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf6f3">
+  <title>Alphabano | بوتیک زیبایی</title>
+  <script>try { if (sessionStorage.getItem('ab-wipe') === '1') document.documentElement.classList.add('wipe-in'); } catch (e) {}</script>
+  <script>
+    // If the store cannot start (a script fails, the browser has no WebGL…), say so on the loader instead of
+    // leaving it spinning forever.
+    (function () {
+      var ready = function () { return document.body && document.body.classList.contains('is-ready'); };
+      var show = function (msg) {
+        if (ready()) return;
+        var p = document.querySelector('.loader p');
+        if (!p) return document.addEventListener('DOMContentLoaded', function () { show(msg); });
+        document.querySelector('.loader').classList.add('is-error');
+        p.textContent = location.protocol === 'file:'
+          ? 'این صفحه باید از سرور باز شود (start-template.bat یا آدرس http://localhost:5174).'
+          : 'فروشگاه بارگذاری نشد. ' + msg;
+      };
+      window.addEventListener('error', function (e) {
+        show((e.message || (e.target && (e.target.src || e.target.href)) || 'خطای ناشناخته') + (e.filename ? ' — ' + e.filename.split('/').pop() + ':' + e.lineno : ''));
+      }, true);
+      window.addEventListener('unhandledrejection', function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
+      setTimeout(function () { show('بعد از ۲۰ ثانیه آماده نشد.'); }, 20000);
+      if (location.protocol === 'file:') show('');
+    })();
+  </script>
+  <link rel="preload" href="assets/fonts/vazirmatn/Vazirmatn-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/fonts/vazirmatn.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/home.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./assets/vendor/three/three.module.js",
+        "three/addons/": "./assets/vendor/three/addons/"
+      }
+    }
+  </script>
+  <!-- after the import map: Firefox ignores an import map that comes after a module preload -->
+  <link rel="modulepreload" href="assets/vendor/three/three.module.js">
+</head>
+<body data-mode="loading">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="g-brand" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#ffe0f0"/><stop offset=".45" stop-color="#ff5fae"/><stop offset="1" stop-color="#c77dff"/>
+      </linearGradient>
+    </defs>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></symbol>
+    <symbol id="i-pom" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7"/><path d="M9.5 6.8 10.5 4l1.5 1.6L13.5 4l1 2.8"/></symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 6h11v10H3z"/><path d="M14 9h4l3 3.5V16h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.3 3 7.8 7 9.5 4-1.7 7-5.2 7-9.5V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-return" viewBox="0 0 24 24"><path d="M9 7H4V2"/><path d="M4.5 7A8.5 8.5 0 1 1 3.5 13"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h3.5l1.7 4.3-2.2 1.4a11 11 0 0 0 6.3 6.3l1.4-2.2L20 15.5V19a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-insta" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/></symbol>
+    <symbol id="i-telegram" viewBox="0 0 24 24"><path d="M21 4 3 11l6 2.2L18 7l-7 7.5V20l3.2-3.6L18 19z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 18.5 5.3 15A7.8 7.8 0 1 1 8.7 18z"/><path d="M9 10.5c.3 1.6 1.9 3.2 3.5 3.6l1.3-1.1 1.8.9"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.5 2.5M15.2 15.2l2.5 2.5M6.3 17.7l2.5-2.5M15.2 8.8l2.5-2.5"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8.5h14V12M12 8v12.5M12 8c-1.5-3.5-6-4-6-1.2C6 8 9 8 12 8zm0 0c1.5-3.5 6-4 6-1.2C18 8 15 8 12 8z"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  </svg>
+
+
+  <header class="site-header">
+    <a class="brand-home" href="#" aria-label="Alphabano، ورودی فروشگاه">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <rect x="3" y="3" width="34" height="34" rx="9" fill="none" stroke="url(#g-brand)" stroke-width="2.2"/>
+        <path d="M12 30V15M20 30V10M28 30V15" stroke="url(#g-brand)" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <span>Alphabano</span>
+    </a>
+    <nav class="site-nav" aria-label="منوی اصلی">
+      <a href="#" aria-current="page">فروشگاه</a>
+      <a href="#offers">پیشنهاد ویژه</a>
+      <a href="#brands">برندها</a>
+      <a href="#">مجله‌ی زیبایی</a>
+    </nav>
+    <div class="site-actions">
+      <button class="cat-menu-btn" type="button" aria-label="دسته‌بندی‌ها" aria-expanded="false" aria-controls="cat-menu"><svg class="icon"><use href="#i-grid"/></svg><span>دسته‌بندی‌ها</span></button>
+      <button class="icon-btn search-btn" type="button" aria-label="جستجو در قفسه‌ها" aria-expanded="false" aria-controls="search-panel"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="icon-btn hide-sm" type="button" aria-label="حساب کاربری"><svg class="icon"><use href="#i-user"/></svg></button>
+      <a class="icon-btn cart-btn" href="#" aria-label="سبد خرید"><svg class="icon"><use href="#i-bag"/></svg><span class="cart-count"></span></a>
+    </div>
+    <div class="cat-menu" id="cat-menu" hidden></div>
+    <div class="search-panel" id="search-panel" hidden>
+      <label class="search-field">
+        <svg class="icon"><use href="#i-search"/></svg>
+        <input type="search" placeholder="دنبال چه می‌گردید؟ مثلاً رژ لب، شامپو، ضدآفتاب" aria-label="جستجو در قفسه‌ها" autocomplete="off" enterkeyhint="go">
+      </label>
+      <p class="search-head"></p>
+      <ul class="search-results" role="listbox" aria-label="نتیجه‌ها"></ul>
+      <p class="search-foot">نتیجه را بزنید تا شما را تا همان طبقه‌ی قفسه ببریم.</p>
+    </div>
+  </header>
+
+  <!-- the store: one screen at the top of the page, which scrolls away like any other section -->
+  <div class="stage">
+    <canvas id="scene" aria-hidden="true"></canvas>
+
+    <!-- outside the shop: the night street; the door opens only when the visitor asks -->
+    <section class="street-ui" aria-labelledby="street-title">
+      <p class="street-eyebrow">بوتیک زیبایی Alphabano · هر روز ۹ صبح تا ۱۰ شب</p>
+      <h1 class="street-title" id="street-title">به Alphabano خوش آمدید</h1>
+      <button class="enter-btn" type="button"><span>ورود به فروشگاه</span><svg class="icon"><use href="#i-back"/></svg></button>
+    </section>
+
+    <div class="door-flash" aria-hidden="true"></div>
+
+    <div class="dir-layer" aria-label="دسته‌بندی‌های فروشگاه"></div>
+    <div class="show-layer" aria-label="ویترین‌های ورودی"></div>
+    <div class="hall-hint" aria-hidden="true">روی هر دسته بزنید تا به قفسه‌اش بروید</div>
+
+    <div class="bay-ui" hidden>
+      <div class="bay-info" role="region" aria-labelledby="bay-title">
+        <button class="bay-back" type="button"><svg class="icon"><use href="#i-back"/></svg>بازگشت به ورودی</button>
+        <p class="bay-eyebrow"></p>
+        <h2 class="bay-title" id="bay-title"></h2>
+        <p class="bay-desc"></p>
+        <p class="bay-help">هر طبقه‌ی این قفسه یک زیرمجموعه است. برچسبش را بزنید.</p>
+        <button class="bay-all" type="button"></button>
+      </div>
+      <div class="bay-tags" role="list"></div>
+      <button class="bay-all bay-all-m" type="button"></button>
+    </div>
+
+    <div class="show-ui" hidden>
+      <div class="show-card" role="region" aria-labelledby="show-title">
+        <button class="bay-back show-back" type="button"><svg class="icon"><use href="#i-back"/></svg>بازگشت به ورودی</button>
+        <p class="show-eyebrow"></p>
+        <h2 class="show-title" id="show-title"></h2>
+        <p class="show-sub"></p>
+        <p class="show-timer" hidden><span>زمان باقی‌مانده</span><strong class="show-timer-val"></strong></p>
+        <ul class="show-list"></ul>
+        <p class="bay-help show-help">روی هر محصول بزنید، روی سکو یا در همین فهرست، تا از نزدیک ببینید.</p>
+      </div>
+    </div>
+
+    <button class="scroll-cue" type="button" aria-label="رفتن به پایین صفحه"><span>پیشنهادها و پرفروش‌ها</span><svg class="icon"><use href="#i-down"/></svg></button>
+  </div>
+
+  <div class="qv" hidden role="dialog" aria-labelledby="qv-name">
+    <button class="qv-close" type="button" aria-label="بستن و برگرداندن به قفسه"><svg class="icon"><use href="#i-close"/></svg></button>
+    <p class="qv-where"></p>
+    <p class="qv-brand"></p>
+    <h2 class="qv-name" id="qv-name"></h2>
+    <p class="qv-variant"></p>
+    <p class="qv-rating"></p>
+    <div class="qv-price"><span class="qv-off"></span><del class="qv-old"></del><strong class="qv-price-now"></strong></div>
+    <p class="qv-stock"></p>
+    <button class="qv-add" type="button">افزودن به سبد خرید</button>
+    <a class="qv-more" href="#"></a>
+    <p class="qv-hint">برای چرخاندن، محصول را بکشید · برای برگرداندن، بیرون از کارت بزنید</p>
+  </div>
+  <div class="pick-tip" aria-hidden="true"></div>
+  <div class="toast" role="status" aria-live="polite"></div>
+
+
+  <!-- below the store: the ordinary site (filled by assets/js/home/site.js from #store-data) -->
+  <main class="site-main" id="site">
+    <section class="cats" id="cats" aria-labelledby="cats-title">
+      <div class="shelf-head">
+        <h2 id="cats-title"><svg class="icon"><use href="#i-grid"/></svg>دسته‌بندی‌ها</h2>
+      </div>
+      <ul class="cat-list"></ul>
+    </section>
+
+    <section class="shelf offers" id="offers" aria-labelledby="offers-title">
+      <div class="shelf-head">
+        <h2 id="offers-title"><svg class="icon"><use href="#i-bolt"/></svg>پیشنهاد شگفت‌انگیز</h2>
+        <p class="timer" aria-live="off"><span>تا پایان</span><strong class="timer-val"></strong></p>
+        <a class="shelf-more" href="products.html?offers=1">همه<svg class="icon"><use href="#i-left"/></svg></a>
+      </div>
+      <div class="rail" tabindex="0" aria-label="محصولات پیشنهاد شگفت‌انگیز"></div>
+    </section>
+
+    <!-- seasonal banners: the server swaps these -->
+    <section class="promos" aria-label="پیشنهادهای فصل">
+      <a class="promo promo-a" href="products.html?tag=yalda">
+        <span class="promo-text"><small>ویژه‌ی شب یلدا</small><strong>هدیه‌های یلدایی<br>تا ۴۰٪ تخفیف</strong><span class="promo-cta">ببینید<svg class="icon"><use href="#i-left"/></svg></span></span>
+        <span class="promo-art" data-art="perfume" data-hue="345"></span>
+      </a>
+      <a class="promo promo-b" href="products.html?tag=winter-skin">
+        <span class="promo-text"><small>روتین زمستانه</small><strong>ست مراقبت پوست<br>برای روزهای سرد</strong><span class="promo-cta">ببینید<svg class="icon"><use href="#i-left"/></svg></span></span>
+        <span class="promo-art" data-art="dropper" data-hue="285"></span>
+      </a>
+      <a class="promo promo-c" href="products.html?tag=free-shipping">
+        <span class="promo-text"><small>ارسال رایگان</small><strong>برای خریدهای<br>بالای ۵۰۰ هزار تومان</strong><span class="promo-cta">خرید کنید<svg class="icon"><use href="#i-left"/></svg></span></span>
+        <span class="promo-art" data-art="jar" data-hue="315"></span>
+      </a>
+    </section>
+
+    <section class="shelf best" id="best" aria-labelledby="best-title">
+      <div class="shelf-head">
+        <h2 id="best-title"><svg class="icon"><use href="#i-star"/></svg>پرفروش‌ترین‌ها</h2>
+        <div class="tabs" role="tablist" aria-label="گروه"></div>
+      </div>
+      <div class="rail" id="best-rail" role="tabpanel" tabindex="0"></div>
+    </section>
+
+    <section class="needs" id="needs" aria-labelledby="needs-title">
+      <div class="shelf-head">
+        <h2 id="needs-title"><svg class="icon"><use href="#i-heart"/></svg>خرید بر اساس نیاز</h2>
+      </div>
+      <ul class="need-list">
+        <li><a class="need" href="products.html?need=dry-skin" style="--h:285"><span class="need-art" data-art="jar" data-hue="285"></span><strong>پوست خشک</strong><small>آبرسان‌ها و کرم‌های غنی</small></a></li>
+        <li><a class="need" href="products.html?need=oily-skin" style="--h:325"><span class="need-art" data-art="pump" data-hue="325"></span><strong>پوست چرب</strong><small>شوینده‌ها و تونرهای سبک</small></a></li>
+        <li><a class="need" href="products.html?need=hair-loss" style="--h:300"><span class="need-art" data-art="bottle" data-hue="300"></span><strong>ضد ریزش مو</strong><small>شامپو، سرم و ماسک مو</small></a></li>
+        <li><a class="need" href="products.html?need=daily-makeup" style="--h:340"><span class="need-art" data-art="lipstick" data-hue="340"></span><strong>آرایش روزانه</strong><small>سبک، طبیعی، ماندگار</small></a></li>
+        <li><a class="need" href="products.html?need=sun" style="--h:315"><span class="need-art" data-art="tube" data-hue="315"></span><strong>محافظت از آفتاب</strong><small>ضدآفتاب برای هر پوست</small></a></li>
+        <li><a class="need" href="products.html?need=gift" style="--h:270"><span class="need-art" data-art="perfume" data-hue="270"></span><strong>هدیه</strong><small>عطر و ست‌های کادویی</small></a></li>
+      </ul>
+    </section>
+
+    <section class="shelf fresh" id="new" aria-labelledby="new-title">
+      <div class="shelf-head">
+        <h2 id="new-title"><svg class="icon"><use href="#i-spark"/></svg>جدیدترین محصولات</h2>
+        <a class="shelf-more" href="products.html?sort=new">همه<svg class="icon"><use href="#i-left"/></svg></a>
+      </div>
+      <div class="rail" tabindex="0" aria-label="جدیدترین محصولات"></div>
+    </section>
+
+    <section class="bundle" id="bundle" aria-labelledby="bundle-title"></section>
+
+    <section class="brands" id="brands" aria-labelledby="brands-title">
+      <div class="shelf-head">
+        <h2 id="brands-title"><svg class="icon"><use href="#i-star"/></svg>برندهای محبوب</h2>
+        <a class="shelf-more" href="products.html?view=brands">همه‌ی برندها<svg class="icon"><use href="#i-left"/></svg></a>
+      </div>
+      <ul class="brand-list" tabindex="0"></ul>
+    </section>
+
+    <!-- the beauty magazine: the server lists its latest articles here -->
+    <section class="mag" id="mag" aria-labelledby="mag-title">
+      <div class="shelf-head">
+        <h2 id="mag-title"><svg class="icon"><use href="#i-book"/></svg>مجله‌ی زیبایی</h2>
+        <a class="shelf-more" href="#">همه‌ی مقاله‌ها<svg class="icon"><use href="#i-left"/></svg></a>
+      </div>
+      <div class="mag-list">
+        <a class="article" href="#" style="--h:285">
+          <span class="article-cover"><span class="article-art" data-art="dropper" data-hue="285"></span><span class="article-tag">مراقبت پوست</span></span>
+          <strong>روتین مراقبت پوست در زمستان؛ پنج قدم ساده</strong>
+          <small>پوست در هوای سرد زودتر آب از دست می‌دهد. با این روتین، نرم و درخشان بماند.</small>
+          <span class="article-meta"><svg class="icon"><use href="#i-clock"/></svg>۶ دقیقه مطالعه</span>
+        </a>
+        <a class="article" href="#" style="--h:340">
+          <span class="article-cover"><span class="article-art" data-art="lipstick" data-hue="340"></span><span class="article-tag">آرایش</span></span>
+          <strong>رنگ رژ لب مناسب برای رنگ پوست شما</strong>
+          <small>زیرپوست گرم، سرد یا خنثی؟ راهنمای انتخاب رنگی که به چهره‌تان بنشیند.</small>
+          <span class="article-meta"><svg class="icon"><use href="#i-clock"/></svg>۴ دقیقه مطالعه</span>
+        </a>
+        <a class="article" href="#" style="--h:305">
+          <span class="article-cover"><span class="article-art" data-art="bottle" data-hue="305"></span><span class="article-tag">مراقبت مو</span></span>
+          <strong>ریزش مو در پاییز و زمستان؛ چه کار کنیم؟</strong>
+          <small>علت‌های رایج ریزش فصلی و محصولاتی که واقعاً کمک می‌کنند.</small>
+          <span class="article-meta"><svg class="icon"><use href="#i-clock"/></svg>۵ دقیقه مطالعه</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- customer reviews: the server picks recent, verified ones -->
+    <section class="reviews" id="reviews" aria-labelledby="reviews-title">
+      <div class="shelf-head">
+        <h2 id="reviews-title"><svg class="icon"><use href="#i-chat"/></svg>نظر مشتری‌ها</h2>
+        <p class="reviews-score"><strong>۴٫۸</strong> از ۵ · بر اساس ۲٬۳۰۰ نظر</p>
+      </div>
+      <div class="review-list">
+        <figure class="review">
+          <p class="stars" aria-label="۵ ستاره">★★★★★</p>
+          <blockquote>سرم ویتامین C رو گرفتم، اصل بود و دو روزه رسید. بسته‌بندی هم خیلی شیک بود.</blockquote>
+          <figcaption><span class="review-avatar">م</span><span><strong>مریم از تهران</strong><small>خرید تأییدشده</small></span></figcaption>
+        </figure>
+        <figure class="review">
+          <p class="stars" aria-label="۵ ستاره">★★★★★</p>
+          <blockquote>اولین بار بود که از فروشگاه سه‌بعدی خرید می‌کردم؛ پیدا کردن رژ لب توی قفسه‌ها واقعاً لذت داشت!</blockquote>
+          <figcaption><span class="review-avatar">س</span><span><strong>سارا از شیراز</strong><small>خرید تأییدشده</small></span></figcaption>
+        </figure>
+        <figure class="review">
+          <p class="stars" aria-label="۴ ستاره">★★★★☆</p>
+          <blockquote>قیمت‌ها نسبت به جاهای دیگه مناسب‌تره. پشتیبانی هم برای انتخاب ضدآفتاب راهنماییم کرد.</blockquote>
+          <figcaption><span class="review-avatar">ن</span><span><strong>نگار از اصفهان</strong><small>خرید تأییدشده</small></span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+  </main>
+  <footer class="site-footer" id="footer">
+    <div class="ft-perks">
+      <div class="ft-perk"><span class="ft-perk-ico"><svg class="icon"><use href="#i-truck"/></svg></span><div><strong>ارسال سریع</strong><span>تحویل ۱ تا ۳ روز کاری در سراسر کشور</span></div></div>
+      <div class="ft-perk"><span class="ft-perk-ico"><svg class="icon"><use href="#i-shield"/></svg></span><div><strong>ضمانت اصالت کالا</strong><span>همه‌ی محصولات اورجینال و دارای برچسب</span></div></div>
+      <div class="ft-perk"><span class="ft-perk-ico"><svg class="icon"><use href="#i-return"/></svg></span><div><strong>۷ روز ضمانت بازگشت</strong><span>بازگشت آسان، بدون پرسش اضافه</span></div></div>
+      <div class="ft-perk"><span class="ft-perk-ico"><svg class="icon"><use href="#i-lock"/></svg></span><div><strong>پرداخت امن</strong><span>درگاه‌های معتبر بانکی</span></div></div>
+    </div>
+
+    <div class="ft-main">
+      <div class="ft-brand">
+        <a class="brand-home" href="index.html" aria-label="Alphabano، صفحه‌ی اصلی">
+          <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+            <rect x="3" y="3" width="34" height="34" rx="9" fill="none" stroke="url(#g-brand)" stroke-width="2.2"/>
+            <path d="M12 30V15M20 30V10M28 30V15" stroke="url(#g-brand)" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <span>Alphabano</span>
+        </a>
+        <p>فروشگاه آنلاین لوازم آرایشی، بهداشتی و مراقبت پوست. هرچه برای زیبایی و مراقبت روزانه لازم دارید، با ضمانت اصالت و ارسال سریع، در یک بوتیک.</p>
+        <div class="ft-social">
+          <a href="#" aria-label="اینستاگرام Alphabano"><svg class="icon"><use href="#i-insta"/></svg></a>
+          <a href="#" aria-label="تلگرام Alphabano"><svg class="icon"><use href="#i-telegram"/></svg></a>
+          <a href="#" aria-label="واتس‌اپ Alphabano"><svg class="icon"><use href="#i-chat"/></svg></a>
+        </div>
+      </div>
+
+      <nav class="ft-col" aria-label="فروشگاه">
+        <h4>فروشگاه</h4>
+        <ul>
+          <li><a href="#">پیشنهادهای ویژه</a></li>
+          <li><a href="#">جدیدترین محصولات</a></li>
+          <li><a href="#">پرفروش‌ترین‌ها</a></li>
+          <li><a href="#">برندها</a></li>
+          <li><a href="#">مجله‌ی زیبایی</a></li>
+        </ul>
+      </nav>
+
+      <nav class="ft-col" aria-label="راهنمای خرید">
+        <h4>راهنمای خرید</h4>
+        <ul>
+          <li><a href="#">شیوه‌ی ثبت سفارش</a></li>
+          <li><a href="#">شیوه‌ی ارسال</a></li>
+          <li><a href="#">شیوه‌ی پرداخت</a></li>
+          <li><a href="#">رویه‌ی بازگرداندن کالا</a></li>
+          <li><a href="#">پرسش‌های متداول</a></li>
+        </ul>
+      </nav>
+
+      <div class="ft-col ft-contact">
+        <h4>تماس با ما</h4>
+        <ul>
+          <li><svg class="icon"><use href="#i-pin"/></svg><span>نشانی فروشگاه در این بخش قرار می‌گیرد</span></li>
+          <li><svg class="icon"><use href="#i-phone"/></svg><span class="ft-ltr">۰۲۱ - ۰۰۰۰ ۰۰۰۰</span></li>
+          <li><svg class="icon"><use href="#i-mail"/></svg><span class="ft-ltr">info@alphabano.ir</span></li>
+          <li><svg class="icon"><use href="#i-clock"/></svg><span>شنبه تا پنجشنبه، ۹ تا ۱۸</span></li>
+        </ul>
+      </div>
+
+      <div class="ft-news">
+        <h4>از تخفیف‌ها باخبر شوید</h4>
+        <p>پیشنهادهای ویژه و محصولات تازه را زودتر از همه ببینید.</p>
+        <form class="ft-news-form" onsubmit="event.preventDefault(); this.classList.add('is-done');">
+          <input type="email" placeholder="ایمیل شما" aria-label="ایمیل برای خبرنامه" required dir="ltr">
+          <button type="submit">عضویت</button>
+        </form>
+        <p class="ft-news-ok" role="status">ممنون! عضو خبرنامه‌ی Alphabano شدید.</p>
+        <div class="ft-trust">
+          <a class="ft-badge" href="#"><svg class="icon"><use href="#i-shield"/></svg>نماد اعتماد الکترونیکی</a>
+          <a class="ft-badge" href="#"><svg class="icon"><use href="#i-lock"/></svg>نشان ساماندهی</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="ft-bottom">
+      <p>© ۱۴۰۵ Alphabano. همه‌ی حقوق محفوظ است.</p>
+      <nav aria-label="قوانین">
+        <a href="#">درباره‌ی ما</a>
+        <a href="#">قوانین و مقررات</a>
+        <a href="#">حریم خصوصی</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="loader" role="status">
+    <svg class="loader-mark" viewBox="0 0 40 40" aria-hidden="true">
+      <rect x="3" y="3" width="34" height="34" rx="9" fill="none" stroke="url(#g-brand)" stroke-width="2"/>
+      <path class="lm-bar" d="M12 30V15" stroke="url(#g-brand)" stroke-width="3" stroke-linecap="round"/>
+      <path class="lm-bar" d="M20 30V10" stroke="url(#g-brand)" stroke-width="3" stroke-linecap="round"/>
+      <path class="lm-bar" d="M28 30V15" stroke="url(#g-brand)" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <p>فروشگاه در حال آماده شدن است…</p>
+  </div>
+  <div class="wipe" data-style="curtain" aria-hidden="true"><span class="wipe-l"></span><span class="wipe-r"></span><span class="wipe-brand">Alphabano</span></div>
+
+  <!-- In the MVC view this block is the serialized model, e.g. Razor: @Html.Raw(Json.Serialize(Model.Catalog)) -->
+  <script type="application/json" id="store-data">{"brand":{"name":"Alphabano","tagline":"آتلیه‌ی زیبایی"},"groups":[{"id":"makeup","name":"آرایشی","en":"MAKEUP","tagline":"رنگ، درخشش، امضای تو","categories":[{"id":"face","name":"آرایش صورت","shape":"compact","price":[180000,1450000],"desc":"پوستی یکدست و درخشان، از کرم‌پودر تا هایلایتر.","subs":[{"id":"foundation","name":"کرم‌پودر","shape2d":"pump"},{"id":"concealer","name":"کانسیلر","shape2d":"tube"},{"id":"powder","name":"پنکیک و پودر","shape2d":"compact"},{"id":"blush","name":"رژگونه","shape2d":"compact"},{"id":"highlighter","name":"هایلایتر","shape2d":"compact"},{"id":"primer","name":"پرایمر","shape2d":"dropper"}]},{"id":"eyes","name":"آرایش چشم و ابرو","shape":"mascara","price":[120000,1100000],"desc":"نگاهی عمیق‌تر با ریمل، خط چشم و پالت سایه.","subs":[{"id":"mascara","name":"ریمل","shape2d":"mascara"},{"id":"eyeliner","name":"خط چشم","shape2d":"mascara"},{"id":"eyeshadow","name":"سایه چشم","shape2d":"compact"},{"id":"brow-pencil","name":"مداد ابرو","shape2d":"mascara"},{"id":"brow-gel","name":"ژل ابرو","shape2d":"mascara"},{"id":"lashes","name":"مژه مصنوعی","shape2d":"jar"}]},{"id":"lips","name":"آرایش لب","shape":"lipstick","price":[140000,980000],"desc":"از رژ مات مخملی تا برق لب شیشه‌ای.","subs":[{"id":"lipstick","name":"رژ لب جامد","shape2d":"lipstick"},{"id":"liquid-lipstick","name":"رژ لب مایع","shape2d":"mascara"},{"id":"gloss","name":"برق لب","shape2d":"mascara"},{"id":"lip-liner","name":"خط لب","shape2d":"mascara"},{"id":"lip-balm","name":"بالم لب","shape2d":"lipstick"}]},{"id":"nails","name":"آرایش ناخن","shape":"polish","price":[65000,690000],"desc":"رنگ‌های فصل، لاک ژل و مراقبت از ناخن.","subs":[{"id":"nail-polish","name":"لاک ناخن","shape2d":"polish"},{"id":"gel-polish","name":"لاک ژل","shape2d":"polish"},{"id":"nail-care","name":"تقویت‌کننده ناخن","shape2d":"polish"},{"id":"remover","name":"لاک‌پاک‌کن","shape2d":"bottle"},{"id":"manicure","name":"ابزار مانیکور","shape2d":"razor"}]}]},{"id":"care","name":"مراقبتی","en":"CARE","tagline":"آرامش پوست و مو، هر روز","categories":[{"id":"skin","name":"مراقبت پوست","shape":"dropper","price":[190000,2400000],"desc":"روتین کامل پوست: پاک‌کننده، سرم، آبرسان.","subs":[{"id":"cleanser","name":"شوینده صورت","shape2d":"pump"},{"id":"toner","name":"تونر","shape2d":"bottle"},{"id":"serum","name":"سرم","shape2d":"dropper"},{"id":"moisturizer","name":"کرم مرطوب‌کننده","shape2d":"jar"},{"id":"mask","name":"ماسک صورت","shape2d":"jar"},{"id":"eye-cream","name":"کرم دور چشم","shape2d":"tube"}]},{"id":"hair","name":"مراقبت مو","shape":"shampoo","price":[150000,1650000],"desc":"موهایی نرم و براق، از شامپو تا روغن مو.","subs":[{"id":"shampoo","name":"شامپو","shape2d":"bottle"},{"id":"conditioner","name":"نرم‌کننده","shape2d":"bottle"},{"id":"hair-mask","name":"ماسک مو","shape2d":"jar"},{"id":"hair-oil","name":"روغن و سرم مو","shape2d":"dropper"},{"id":"hair-color","name":"رنگ مو","shape2d":"tube"}]},{"id":"sun","name":"ضدآفتاب","shape":"tube","price":[210000,1350000],"desc":"محافظت سبک و بی‌رنگ یا رنگی، برای هر نوع پوست.","subs":[{"id":"tinted-spf","name":"ضدآفتاب رنگی","shape2d":"tube"},{"id":"clear-spf","name":"ضدآفتاب بی‌رنگ","shape2d":"tube"},{"id":"spf-spray","name":"اسپری ضدآفتاب","shape2d":"bottle"},{"id":"kids-spf","name":"ضدآفتاب کودک","shape2d":"tube"},{"id":"after-sun","name":"بعد از آفتاب","shape2d":"pump"}]},{"id":"perfume","name":"عطر و ادکلن","shape":"perfume","price":[280000,6900000],"desc":"رایحه‌ای که پیش از تو می‌رسد.","subs":[{"id":"women-perfume","name":"عطر زنانه","shape2d":"perfume"},{"id":"men-perfume","name":"عطر مردانه","shape2d":"perfume"},{"id":"body-splash","name":"بادی اسپلش","shape2d":"bottle"},{"id":"pocket-perfume","name":"عطر جیبی","shape2d":"perfume"},{"id":"deodorant","name":"دئودورانت","shape2d":"bottle"}]}]},{"id":"hygiene","name":"بهداشتی","en":"HYGIENE","tagline":"پاکیزگی، با حس خوب","categories":[{"id":"body","name":"بهداشت بدن","shape":"pump","price":[85000,890000],"desc":"شامپو بدن، لوسیون و اسکراب برای حمامی دلنشین.","subs":[{"id":"body-wash","name":"شامپو بدن","shape2d":"pump"},{"id":"soap","name":"صابون","shape2d":"jar"},{"id":"body-lotion","name":"لوسیون بدن","shape2d":"pump"},{"id":"body-scrub","name":"اسکراب بدن","shape2d":"jar"},{"id":"hand-cream","name":"کرم دست و پا","shape2d":"tube"}]},{"id":"oral","name":"دهان و دندان","shape":"toothbrush","price":[45000,2900000],"desc":"لبخندی سفید و نفسی تازه.","subs":[{"id":"toothpaste","name":"خمیر دندان","shape2d":"tube"},{"id":"toothbrush","name":"مسواک","shape2d":"brush"},{"id":"mouthwash","name":"دهانشویه","shape2d":"bottle"},{"id":"floss","name":"نخ دندان","shape2d":"jar"},{"id":"whitening","name":"سفیدکننده دندان","shape2d":"tube"}]},{"id":"feminine","name":"بهداشت بانوان","shape":"lotus","price":[55000,420000],"desc":"محصولات مطمئن و لطیف برای روزهای خاص.","subs":[{"id":"pads","name":"نوار بهداشتی","shape2d":"pad"},{"id":"liners","name":"پد روزانه","shape2d":"pad"},{"id":"tampons","name":"تامپون","shape2d":"jar"},{"id":"intimate-wash","name":"شوینده بانوان","shape2d":"pump"}]},{"id":"shave","name":"اصلاح و موبر","shape":"razor","price":[60000,3800000],"desc":"پوستی صاف و لطیف، بدون دردسر.","subs":[{"id":"razor","name":"ژیلت","shape2d":"razor"},{"id":"hair-removal-cream","name":"کرم موبر","shape2d":"tube"},{"id":"wax","name":"وکس","shape2d":"jar"},{"id":"epilator","name":"موبر برقی","shape2d":"razor"},{"id":"aftershave","name":"افترشیو","shape2d":"bottle"}]}]}]}</script>
+  <script src="assets/vendor/gsap/gsap.min.js" defer></script>
+  <script type="module" src="assets/js/home/main.js"></script>
+</body>
+</html>

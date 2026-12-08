@@ -1,0 +1,9 @@
+/* Vazirmatn (SIL OFL 1.1) — variable font, every weight from 100 to 900 in one file. */
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('vazirmatn/Vazirmatn-Variable.woff2') format('woff2-variations'),
+       url('vazirmatn/Vazirmatn-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
