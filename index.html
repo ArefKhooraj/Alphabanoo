@@ -120,7 +120,8 @@
     <section class="street-ui" aria-labelledby="street-title">
       <p class="street-eyebrow">بوتیک زیبایی Alphabano · هر روز ۹ صبح تا ۱۰ شب</p>
       <h1 class="street-title" id="street-title">به Alphabano خوش آمدید</h1>
-      <button class="enter-btn" type="button"><span>ورود به فروشگاه</span><svg class="icon"><use href="#i-back"/></svg></button>
+      <!-- the way in is the «open» sign hanging on the door (in the scene); this hint also works from the keyboard -->
+      <button class="enter-btn" type="button" aria-label="ورود به فروشگاه"><span class="enter-dot" aria-hidden="true"></span><span>برای ورود، روی تابلوی «باز است» روی در بزنید</span></button>
     </section>
 
     <div class="door-flash" aria-hidden="true"></div>

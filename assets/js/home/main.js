@@ -252,14 +252,35 @@ function setHoverPick(p, e) {
   }
   if (p && e) tip.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
 }
+// outside: the hanging «open» sign on the door is the way in
+const signRay = new THREE.Raycaster();
+const signNdc = new THREE.Vector2();
+let overSign = false;
+function onSign(e) {
+  if (!street) return false;
+  signNdc.set((e.offsetX / innerWidth) * 2 - 1, -(e.offsetY / innerHeight) * 2 + 1);
+  signRay.setFromCamera(signNdc, camera);
+  return signRay.intersectObject(street.sign.board, false).length > 0;
+}
 canvas.addEventListener('pointermove', (e) => {
+  if (mode === 'street') {
+    const over = onSign(e);
+    if (over && !overSign) street.nudgeSign(0.8);
+    overSign = over;
+    canvas.style.cursor = over ? 'pointer' : '';
+    return;
+  }
   if (e.pointerType === 'touch') return;
   const c = mode === 'bay' || mode === 'showcase' ? productAt(candidates(), e.offsetX, e.offsetY, camera, innerWidth, innerHeight) : null;
   setHoverPick(c, e);
 });
 canvas.addEventListener('pointerleave', () => setHoverPick(null));
 canvas.addEventListener('click', (e) => {
-  if (mode === 'street') return enter();
+  if (mode === 'street') {
+    if (onSign(e)) return enter();
+    street.nudgeSign(1.4); // not there: the sign swings, so the eye finds it
+    return;
+  }
   if (mode !== 'bay' && mode !== 'showcase') return;
   const c = productAt(candidates(), e.offsetX, e.offsetY, camera, innerWidth, innerHeight);
   if (c) openProduct(c);
@@ -489,6 +510,9 @@ function enter() {
         gsap.delayedCall(1.1, showTiles);
       }, 2.75)
       .to({}, { duration: 2.0 }, 2.75);
+    // first the sign on the door spins round on its chain, then all of the above
+    tl.shiftChildren(0.75);
+    tl.to(street.sign, { spin: 1, duration: 0.95, ease: 'power2.inOut' }, 0);
   });
   return entering;
 }

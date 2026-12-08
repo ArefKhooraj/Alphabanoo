@@ -288,34 +288,34 @@ body:not([data-mode='street']):not([data-mode='loading']) .street-ui {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 8px;
-  height: 58px;
-  padding: 0 30px 0 26px;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 9px 18px 9px 16px;
   border-radius: 999px;
-  font-size: 18px;
-  font-weight: 800;
-  color: #fff;
-  background: linear-gradient(120deg, #ff5fae, #b24fd8);
-  box-shadow: 0 0 0 1px rgba(255, 220, 240, 0.35) inset, 0 14px 34px -10px rgba(255, 79, 163, 0.9);
-  animation: enter-glow 2.6s ease-in-out infinite;
-  transition: transform 0.3s var(--ease-out);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #ffe9f4;
+  background: rgba(40, 12, 50, 0.55);
+  border: 1px solid rgba(255, 200, 230, 0.28);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: background 0.3s, transform 0.3s var(--ease-out);
 }
 
-/* the arrow points the way in: the symbol points right, Persian reads to the left */
-.enter-btn .icon {
-  width: 20px;
-  height: 20px;
-  transform: scaleX(-1);
-  transition: transform 0.3s var(--ease-out);
+/* a soft pulse, like a light on the sign */
+.enter-dot {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: #ff7cc0;
+  box-shadow: 0 0 0 0 rgba(255, 124, 192, 0.7);
+  animation: enter-pulse 2s ease-out infinite;
 }
 
 .enter-btn:hover {
-  transform: translateY(-2px);
-}
-
-.enter-btn:hover .icon {
-  transform: scaleX(-1) translateX(4px);
+  background: rgba(70, 20, 85, 0.7);
+  transform: translateY(-1px);
 }
 
 .enter-btn:focus-visible {
@@ -323,14 +323,15 @@ body:not([data-mode='street']):not([data-mode='loading']) .street-ui {
   outline-offset: 4px;
 }
 
-@keyframes enter-glow {
-  50% {
-    box-shadow: 0 0 0 1px rgba(255, 220, 240, 0.5) inset, 0 14px 44px -6px rgba(255, 79, 163, 1), 0 0 60px -10px rgba(199, 125, 255, 0.8);
+@keyframes enter-pulse {
+  70%,
+  100% {
+    box-shadow: 0 0 0 10px rgba(255, 124, 192, 0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .enter-btn {
+  .enter-dot {
     animation: none;
   }
 }

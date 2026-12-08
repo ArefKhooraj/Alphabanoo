@@ -79,6 +79,45 @@ function paveTexture() {
   }, { repeat: [1, 1] });
 }
 
+/** One face of the hanging door sign: «باز است · OPEN» or «بسته است · CLOSED». */
+function hangSignTexture(open) {
+  return canvasTex(512, 280, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, open ? '#fff8fc' : '#f6eef2');
+    g.addColorStop(1, open ? '#f6e1ee' : '#e9dde3');
+    x.fillStyle = g;
+    x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#c99a52';
+    x.lineWidth = 7;
+    x.strokeRect(16, 16, w - 32, h - 32);
+    x.lineWidth = 2;
+    x.strokeRect(28, 28, w - 56, h - 56);
+    x.direction = 'rtl';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillStyle = open ? '#5a136b' : '#8c1a3c';
+    x.font = '900 104px Vazirmatn';
+    x.fillText(open ? 'باز است' : 'بسته است', w / 2, h * 0.43);
+    x.direction = 'ltr';
+    x.fillStyle = open ? '#c2378a' : '#9a7480';
+    x.font = '800 38px Vazirmatn';
+    if ('letterSpacing' in x) x.letterSpacing = '12px';
+    x.fillText(open ? 'OPEN' : 'CLOSED', w / 2 + 6, h * 0.76);
+  });
+}
+
+/** Awning cloth: broad violet and pink stripes, a fine pale line between them. */
+function awningTexture(stripes) {
+  return canvasTex(64 * stripes, 64, (x, w, h) => {
+    for (let i = 0; i < stripes; i++) {
+      x.fillStyle = i % 2 ? '#f3a9cf' : '#7d2ab8';
+      x.fillRect(i * 64, 0, 64, h);
+      x.fillStyle = 'rgba(255,240,248,.55)';
+      x.fillRect(i * 64, 0, 2, h);
+    }
+  });
+}
+
 /** Lettering on the door glass: «خوش آمدید» and the opening hours. */
 function doorDecal() {
   return canvasTex(512, 256, (x, w, h) => {
@@ -218,17 +257,50 @@ export function createStreet({ scene }) {
   add(new THREE.PlaneGeometry(6.2, 1.55), neonMat, 0, SIGN.y + 0.02, S + 0.17);
   const signGlow = glow(0, SIGN.y, S + 0.15, 11, 3.4, '#ff4fa3', 0.16, { own: true });
 
-  // canopy over the door, with two lanterns and a little light under it
-  add(new THREE.BoxGeometry(DOOR.x * 2 + 1.2, 0.09, 1.1), plumDeep, 0, DOOR.h + 0.45, S + 0.55);
-  add(new THREE.BoxGeometry(DOOR.x * 2 + 1.22, 0.03, 1.12), gold, 0, DOOR.h + 0.39, S + 0.55);
+  // a striped cloth awning over the door: sloping out from the wall, a scalloped valance along its front edge
+  {
+    const AW = DOOR.x * 2 + 1.3; // width
+    const N = 12; // stripes
+    const top = DOOR.h + 1.05; // where it meets the wall
+    const out = 1.15; // how far it reaches over the pavement
+    const drop = 0.62; // how much lower its front edge is
+    const cloth = night({ map: awningTexture(N), roughness: 0.85, envMapIntensity: 0.55 });
+    const len = Math.hypot(out, drop);
+    const slope = add(new THREE.BoxGeometry(AW, 0.025, len), cloth, 0, top - drop / 2, S + out / 2);
+    slope.rotation.x = Math.atan2(drop, out);
+    // valance: one scallop per stripe (its uvs are in metres, so the stripes are lined up by the texture's repeat)
+    const VH = 0.2;
+    const w = AW / N;
+    const shape = new THREE.Shape();
+    shape.moveTo(-AW / 2, 0);
+    shape.lineTo(AW / 2, 0);
+    shape.lineTo(AW / 2, -VH);
+    for (let i = N - 1; i >= 0; i--) {
+      const x0 = -AW / 2 + i * w;
+      shape.quadraticCurveTo(x0 + w / 2, -VH - 0.2, x0, -VH);
+    }
+    shape.closePath();
+    const valTex = awningTexture(N);
+    valTex.wrapS = THREE.RepeatWrapping;
+    valTex.repeat.set(1 / AW, 1);
+    valTex.offset.set(0.5, 0);
+    add(new THREE.ShapeGeometry(shape, 6), night({ map: valTex, roughness: 0.85, envMapIntensity: 0.55 }), 0, top - drop + 0.01, S + out + 0.012);
+    // gold rail along the wall and the front bar, two thin arms holding it out
+    add(new THREE.CylinderGeometry(0.03, 0.03, AW + 0.1, 10).rotateZ(Math.PI / 2), gold, 0, top, S + 0.03);
+    add(new THREE.CylinderGeometry(0.022, 0.022, AW + 0.06, 10).rotateZ(Math.PI / 2), gold, 0, top - drop, S + out);
+    for (const sx of [-1, 1]) {
+      const arm = add(new THREE.CylinderGeometry(0.014, 0.014, len, 6), gold, sx * (AW / 2 - 0.05), top - drop / 2 - 0.03, S + out / 2);
+      arm.rotation.x = Math.atan2(out, -drop);
+    }
+  }
+  // two lanterns beside the door, and a little light under the awning
   for (const s of [-1, 1]) {
     const x = s * (DOOR.x + 0.32);
-    add(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 6), gold, s * (DOOR.x + 0.5), DOOR.h + 0.72, S + 1.0).rotation.x = -0.5;
     add(new THREE.BoxGeometry(0.2, 0.4, 0.05), gold, x, 2.45, S + 0.03);
     add(new THREE.BoxGeometry(0.13, 0.28, 0.13), warm('#ffe3c4'), x, 2.45, S + 0.12);
     glow(x, 2.45, S + 0.2, 1.3, 1.3, '#ffcc99', 0.4);
   }
-  glow(0, DOOR.h + 0.3, S + 0.6, 4.2, 1.4, '#ffe3c8', 0.18);
+  glow(0, DOOR.h + 0.2, S + 0.7, 4.4, 1.6, '#ffe3c8', 0.2);
 
   // two clipped bay trees in lacquered pots, and a mat at the door
   {
@@ -282,9 +354,47 @@ export function createStreet({ scene }) {
     const hx = ox - side * (doorW / 2 - 0.16);
     add(new THREE.CylinderGeometry(0.02, 0.02, 1.1, 12), gold, hx, 1.3, 0.1, hinge);
     for (const y of [0.82, 1.78]) add(new THREE.CylinderGeometry(0.011, 0.011, 0.08, 6).rotateX(Math.PI / 2), gold, hx, y, 0.055, hinge);
-    add(new THREE.PlaneGeometry(1.05, 0.52), decal, ox + side * 0.04, 1.95, 0.035, hinge).renderOrder = 3;
-    return { hinge, side };
+    add(new THREE.PlaneGeometry(1.05, 0.52), decal, ox + side * 0.04, 2.62, 0.035, hinge).renderOrder = 3;
+    return { hinge, side, ox };
   });
+
+  // ---------- the way in: an «open» sign hanging on a chain inside the right-hand door ----------
+  // It sways a little in the draught; under the pointer it swings, and when clicked it spins round on its chain
+  // (showing its «closed» back for a moment) before the doors open.
+  const sign = { spin: 0, a: 0, v: 0 };
+  {
+    const { hinge, ox } = doors[0]; // side 1: the right-hand door, seen from the street
+    const pivot = new THREE.Group();
+    pivot.position.set(ox, 2.24, 0.1);
+    hinge.add(pivot);
+    const BW = 0.84;
+    const BH = 0.46;
+    const drop = 0.36; // from the hook to the top of the board
+    const edge = gold;
+    const face = (open) => new THREE.MeshBasicMaterial({ map: hangSignTexture(open), color: '#ece2e8', fog: false });
+    const board = new THREE.Mesh(new THREE.BoxGeometry(BW, BH, 0.03), [edge, edge, edge, edge, face(true), face(false)]);
+    board.position.y = -drop - BH / 2;
+    pivot.add(board);
+    // the hook on the glass, and the chain in a V from it to the two top corners
+    add(new THREE.SphereGeometry(0.028, 12, 8), gold, 0, 0.01, -0.03, pivot);
+    const link = new THREE.TorusGeometry(0.014, 0.0035, 5, 10);
+    link.scale(1, 1.55, 1);
+    const yAxis = new THREE.Vector3(0, 1, 0);
+    for (const cx of [-BW / 2 + 0.07, BW / 2 - 0.07]) {
+      const end = new THREE.Vector3(cx, -drop, 0);
+      const dir = end.clone().normalize();
+      const n = Math.round(end.length() / 0.03);
+      for (let i = 0; i < n; i++) {
+        const l = add(link, gold, 0, 0, 0, pivot);
+        l.position.copy(end).multiplyScalar((i + 0.5) / n);
+        l.quaternion.setFromUnitVectors(yAxis, dir);
+        if (i % 2) l.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(dir, Math.PI / 2));
+      }
+    }
+    mergeStatic(pivot); // the chain's links: one draw call
+    sign.pivot = pivot;
+    sign.board = board;
+  }
   const door = { open: 0 };
 
   // ---------- inside, behind the glass: window displays and two tables near the door ----------
@@ -360,8 +470,19 @@ export function createStreet({ scene }) {
     /** Right in front of the door, and just through it. */
     doorstep: (out = new THREE.Vector3()) => out.set(0, 1.68, S + 2.3),
     threshold: (out = new THREE.Vector3()) => out.set(0, 1.72, F - 1.6),
+    sign,
+    /** Give the hanging sign a push: it swings and settles. */
+    nudgeSign(strength = 1) {
+      sign.v += strength * 1.6;
+    },
     update(t) {
       for (const { hinge, side } of doors) hinge.rotation.y = side * door.open * 1.35;
+      // the sign: a damped pendulum, plus a faint draught; the spin is driven from outside (main.js, enter)
+      const dt = Math.min(Math.max(t - (sign.t ?? t), 0), 0.05);
+      sign.t = t;
+      sign.v += (-30 * sign.a - 2.2 * sign.v) * dt;
+      sign.a += sign.v * dt;
+      sign.pivot.rotation.set(0, sign.spin * Math.PI * 2, sign.a + 0.02 * Math.sin(t * 1.3));
       // the neon breathes very slightly, as real neon does
       const f = 0.94 + 0.06 * Math.sin(t * 2.1) * Math.sin(t * 0.7);
       neonMat.opacity = f;
